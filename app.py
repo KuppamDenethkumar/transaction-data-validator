@@ -49,51 +49,52 @@ if uploaded_file is not None:
     # ==========================
     # PHONE VALIDATION
     # ==========================
-country_rules = {
-    "India": 10,
-    "Singapore": 8,
-    "USA": 10,
-    "Canada": 10,
-    "UK": 11,
-    "Australia": 9
-}
 
-if "phone_number" in df.columns:
+    country_rules = {
+        "India": 10,
+        "Singapore": 8,
+        "USA": 10,
+        "Canada": 10,
+        "UK": 11,
+        "Australia": 9
+    }
 
-    def validate_phone(row):
+    if "phone_number" in df.columns:
 
-        if pd.isna(row["phone_number"]):
-            return False
+        def validate_phone(row):
 
-        phone = str(row["phone_number"]).strip()
+            if pd.isna(row["phone_number"]):
+                return False
 
-        phone = phone.replace(".0", "")
-        phone = re.sub(r"\D", "", phone)
+            phone = str(row["phone_number"]).strip()
+            phone = phone.replace(".0", "")
+            phone = re.sub(r"\D", "", phone)
 
-        if not phone.isdigit():
-            return False
+            if not phone.isdigit():
+                return False
 
-        if "country" in df.columns:
+            if "country" in df.columns:
 
-            country = str(
-                row.get("country", "")
-            ).strip()
+                country = str(
+                    row.get("country", "")
+                ).strip()
 
-            if country in country_rules:
-                return len(phone) == country_rules[country]
+                if country in country_rules:
+                    return len(phone) == country_rules[country]
 
-        return len(phone) >= 8 and len(phone) <= 15
+            return len(phone) >= 8 and len(phone) <= 15
 
-    df["phone_valid"] = df.apply(
-        validate_phone,
-        axis=1
-    )
+        df["phone_valid"] = df.apply(
+            validate_phone,
+            axis=1
+        )
 
-    invalid_phone = (~df["phone_valid"]).sum()
+        invalid_phone = (~df["phone_valid"]).sum()
 
-    validation_results.append(
-        ["Phone Validation", int(invalid_phone)]
-    )
+        validation_results.append(
+            ["Phone Validation", int(invalid_phone)]
+        )
+
     # ==========================
     # EMAIL VALIDATION
     # ==========================
@@ -144,25 +145,26 @@ if "phone_number" in df.columns:
             validation_results.append(
                 [f"{col} Validation", int(invalid_dates)]
             )
+
     # ==========================
-# TIME VALIDATION
-# ==========================
+    # TIME VALIDATION
+    # ==========================
 
-if "transaction_time" in df.columns:
+    if "transaction_time" in df.columns:
 
-    df["transaction_time_valid"] = pd.to_datetime(
-        df["transaction_time"],
-        format="%H:%M:%S",
-        errors="coerce"
-    ).notna()
+        df["transaction_time_valid"] = pd.to_datetime(
+            df["transaction_time"],
+            format="%H:%M:%S",
+            errors="coerce"
+        ).notna()
 
-    invalid_time = (
-        ~df["transaction_time_valid"]
-    ).sum()
+        invalid_time = (
+            ~df["transaction_time_valid"]
+        ).sum()
 
-    validation_results.append(
-        ["Time Validation", int(invalid_time)]
-    )
+        validation_results.append(
+            ["Time Validation", int(invalid_time)]
+        )
 
     # ==========================
     # PAYMENT MODE VALIDATION
@@ -191,26 +193,28 @@ if "transaction_time" in df.columns:
         validation_results.append(
             ["Payment Validation", int(invalid_payment)]
         )
-# ==========================
-# TRANSACTION ID VALIDATION
-# ==========================
 
-if "transaction_id" in df.columns:
+    # ==========================
+    # TRANSACTION ID VALIDATION
+    # ==========================
 
-    df["transaction_id_valid"] = (
-        df["transaction_id"]
-        .astype(str)
-        .str.strip()
-        .ne("")
-    )
+    if "transaction_id" in df.columns:
 
-    invalid_transaction = (
-        ~df["transaction_id_valid"]
-    ).sum()
+        df["transaction_id_valid"] = (
+            df["transaction_id"]
+            .astype(str)
+            .str.strip()
+            .ne("")
+        )
 
-    validation_results.append(
-        ["Transaction ID Validation", int(invalid_transaction)]
-    )
+        invalid_transaction = (
+            ~df["transaction_id_valid"]
+        ).sum()
+
+        validation_results.append(
+            ["Transaction ID Validation", int(invalid_transaction)]
+        )
+
     # ==========================
     # ORDER AMOUNT VALIDATION
     # ==========================
@@ -231,26 +235,28 @@ if "transaction_id" in df.columns:
         validation_results.append(
             ["Order Amount Validation", int(invalid_amount)]
         )
-# ==========================
-# ORDER ID VALIDATION
-# ==========================
 
-if "order_id" in df.columns:
+    # ==========================
+    # ORDER ID VALIDATION
+    # ==========================
 
-    df["order_id_valid"] = (
-        df["order_id"]
-        .astype(str)
-        .str.strip()
-        .ne("")
-    )
+    if "order_id" in df.columns:
 
-    invalid_order_id = (
-        ~df["order_id_valid"]
-    ).sum()
+        df["order_id_valid"] = (
+            df["order_id"]
+            .astype(str)
+            .str.strip()
+            .ne("")
+        )
 
-    validation_results.append(
-        ["Order ID Validation", int(invalid_order_id)]
-    )
+        invalid_order_id = (
+            ~df["order_id_valid"]
+        ).sum()
+
+        validation_results.append(
+            ["Order ID Validation", int(invalid_order_id)]
+        )
+
     # ==========================
     # QUANTITY VALIDATION
     # ==========================
@@ -271,26 +277,27 @@ if "order_id" in df.columns:
         validation_results.append(
             ["Quantity Validation", int(invalid_qty)]
         )
-# ==========================
-# PRODUCT ID VALIDATION
-# ==========================
 
-if "product_id" in df.columns:
+    # ==========================
+    # PRODUCT ID VALIDATION
+    # ==========================
 
-    df["product_id_valid"] = (
-        df["product_id"]
-        .astype(str)
-        .str.strip()
-        .ne("")
-    )
+    if "product_id" in df.columns:
 
-    invalid_product_id = (
-        ~df["product_id_valid"]
-    ).sum()
+        df["product_id_valid"] = (
+            df["product_id"]
+            .astype(str)
+            .str.strip()
+            .ne("")
+        )
 
-    validation_results.append(
-        ["Product ID Validation", int(invalid_product_id)]
-    )
+        invalid_product_id = (
+            ~df["product_id_valid"]
+        ).sum()
+
+        validation_results.append(
+            ["Product ID Validation", int(invalid_product_id)]
+        )
     # ==========================
     # MISSING VALUES
     # ==========================
