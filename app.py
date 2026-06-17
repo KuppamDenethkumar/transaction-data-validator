@@ -1,37 +1,15 @@
 # ==========================================================
 # Transaction Data Validator
-# Internship Assignment
 #
 # Run:
 # python -m streamlit run app.py
-#
-# Install:
-# pip install streamlit pandas
-#
-# Features:
-# - CSV Upload
-# - Dynamic Column Detection
-# - Phone Validation
-# - Email Validation
-# - Date Validation
-# - Time Validation
-# - Order Validation
-# - Product Validation
-# - Payment Validation
-# - Missing Value Detection
-# - Duplicate Detection
-# - Clean CSV Download
-# - CSV Splitting
 # ==========================================================
 
 import streamlit as st
 import pandas as pd
 import re
 
-st.set_page_config(
-    page_title="Transaction Data Validator",
-    layout="wide"
-)
+st.set_page_config(page_title="Transaction Data Validator", layout="wide")
 
 st.title("Transaction Data Validator")
 
@@ -42,11 +20,11 @@ uploaded_file = st.file_uploader(
 
 if uploaded_file is not None:
 
-    # ==========================
-    # LOAD DATA
-    # ==========================
-
-    df = pd.read_csv(uploaded_file)
+    try:
+        df = pd.read_csv(uploaded_file)
+    except Exception as e:
+        st.error(f"Error reading CSV: {e}")
+        st.stop()
 
     df = df.dropna(how="all")
     df = df.reset_index(drop=True)
@@ -59,11 +37,9 @@ if uploaded_file is not None:
 
     st.header("Dataset Information")
 
-    st.write("Rows:", df.shape[0])
-    st.write("Columns:", df.shape[1])
-
-    st.write("Available Columns:")
-    st.write(list(df.columns))
+    st.write("Rows:", len(df))
+    st.write("Columns:", len(df.columns))
+    st.write("Available Columns:", list(df.columns))
 
     st.subheader("Preview")
     st.dataframe(df.head())
@@ -71,55 +47,29 @@ if uploaded_file is not None:
     validation_results = []
 
     # ==========================
-    # COUNTRY RULES
-    # ==========================
-
-    country_rules = {
-        "India": 10,
-        "Singapore": 8,
-        "USA": 10,
-        "Canada": 10,
-        "UK": 11,
-        "Australia": 9
-    }
-
-    # ==========================
     # PHONE VALIDATION
     # ==========================
 
     if "phone_number" in df.columns:
 
-        def validate_phone(row):
+        def validate_phone(phone):
 
-            phone = str(row["phone_number"]).strip()
-
-            phone = phone.replace(".0", "")
-            phone = phone.replace(" ", "")
-            phone = phone.replace("-", "")
-            phone = phone.replace("(", "")
-            phone = phone.replace(")", "")
-
-            if not phone.isdigit():
+            if pd.isna(phone):
                 return False
 
-            if "country" in df.columns:
+            phone = str(phone)
 
-                country = str(row["country"]).strip()
+            phone = phone.replace(".0", "")
+            phone = re.sub(r"\D", "", phone)
 
-                if country in country_rules:
-                    return len(phone) == country_rules[country]
+            return len(phone) >= 8 and len(phone) <= 15
 
-            return len(phone) >= 8
-
-        df["phone_valid"] = df.apply(
-            validate_phone,
-            axis=1
-        )
+        df["phone_valid"] = df["phone_number"].apply(validate_phone)
 
         invalid_phone = (~df["phone_valid"]).sum()
 
         validation_results.append(
-            ["Phone Validation", invalid_phone]
+            ["Phone Validation", int(invalid_phone)]
         )
 
     # ==========================
@@ -130,148 +80,51 @@ if uploaded_file is not None:
 
         email_pattern = r'^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$'
 
-        df["email_valid"] = df["email"].astype(str).apply(
-            lambda x: bool(
-                re.match(email_pattern, x)
-            )
+        df["email"] = df["email"].fillna("").astype(str)
+
+        df["email_valid"] = df["email"].str.match(
+            email_pattern,
+            na=False
         )
 
         invalid_email = (~df["email_valid"]).sum()
 
         validation_results.append(
-            ["Email Validation", invalid_email]
+            ["Email Validation", int(invalid_email)]
         )
 
     # ==========================
     # DATE VALIDATION
     # ==========================
 
-    date_columns = [
+    date_cols = [
         "signup_date",
         "order_date",
         "transaction_date"
     ]
 
-    for col in date_columns:
+    for col in date_cols:
 
         if col in df.columns:
 
-            df[col + "_valid"] = pd.to_datetime(
+            valid_dates = pd.to_datetime(
                 df[col],
-                errors="coerce",
-                dayfirst=True
-            ).notna()
+                dayfirst=True,
+                errors="coerce"
+            )
+
+            df[col + "_valid"] = valid_dates.notna()
 
             invalid_dates = (
                 ~df[col + "_valid"]
             ).sum()
 
             validation_results.append(
-                [f"{col} Validation", invalid_dates]
+                [f"{col} Validation", int(invalid_dates)]
             )
 
     # ==========================
-    # TIME VALIDATION
-    # ==========================
-
-    if "transaction_time" in df.columns:
-
-        df["transaction_time_valid"] = pd.to_datetime(
-            df["transaction_time"],
-            format="%H:%M:%S",
-            errors="coerce"
-        ).notna()
-
-        invalid_time = (
-            ~df["transaction_time_valid"]
-        ).sum()
-
-        validation_results.append(
-            ["Time Validation", invalid_time]
-        )
-
-    # ==========================
-    # ORDER ID VALIDATION
-    # ==========================
-
-    if "order_id" in df.columns:
-
-        df["order_id_valid"] = (
-            df["order_id"]
-            .astype(str)
-            .str.strip()
-            .ne("")
-        )
-
-        invalid_order_id = (
-            ~df["order_id_valid"]
-        ).sum()
-
-        validation_results.append(
-            ["Order ID Validation", invalid_order_id]
-        )
-
-    # ==========================
-    # ORDER AMOUNT VALIDATION
-    # ==========================
-
-    if "order_amount" in df.columns:
-
-        df["order_amount_valid"] = pd.to_numeric(
-            df["order_amount"],
-            errors="coerce"
-        ) > 0
-
-        invalid_orders = (
-            ~df["order_amount_valid"]
-        ).sum()
-
-        validation_results.append(
-            ["Order Amount Validation", invalid_orders]
-        )
-
-    # ==========================
-    # PRODUCT ID VALIDATION
-    # ==========================
-
-    if "product_id" in df.columns:
-
-        df["product_id_valid"] = (
-            df["product_id"]
-            .astype(str)
-            .str.strip()
-            .ne("")
-        )
-
-        invalid_product_id = (
-            ~df["product_id_valid"]
-        ).sum()
-
-        validation_results.append(
-            ["Product ID Validation", invalid_product_id]
-        )
-
-    # ==========================
-    # QUANTITY VALIDATION
-    # ==========================
-
-    if "quantity" in df.columns:
-
-        df["quantity_valid"] = pd.to_numeric(
-            df["quantity"],
-            errors="coerce"
-        ) > 0
-
-        invalid_qty = (
-            ~df["quantity_valid"]
-        ).sum()
-
-        validation_results.append(
-            ["Quantity Validation", invalid_qty]
-        )
-
-    # ==========================
-    # PAYMENT VALIDATION
+    # PAYMENT MODE VALIDATION
     # ==========================
 
     if "payment_mode" in df.columns:
@@ -295,28 +148,49 @@ if uploaded_file is not None:
         ).sum()
 
         validation_results.append(
-            ["Payment Validation", invalid_payment]
+            ["Payment Validation", int(invalid_payment)]
         )
 
     # ==========================
-    # TRANSACTION ID VALIDATION
+    # ORDER AMOUNT VALIDATION
     # ==========================
 
-    if "transaction_id" in df.columns:
+    if "order_amount" in df.columns:
 
-        df["transaction_id_valid"] = (
-            df["transaction_id"]
-            .astype(str)
-            .str.strip()
-            .ne("")
+        amount = pd.to_numeric(
+            df["order_amount"],
+            errors="coerce"
         )
 
-        invalid_transaction = (
-            ~df["transaction_id_valid"]
+        df["order_amount_valid"] = amount > 0
+
+        invalid_amount = (
+            ~df["order_amount_valid"]
         ).sum()
 
         validation_results.append(
-            ["Transaction ID Validation", invalid_transaction]
+            ["Order Amount Validation", int(invalid_amount)]
+        )
+
+    # ==========================
+    # QUANTITY VALIDATION
+    # ==========================
+
+    if "quantity" in df.columns:
+
+        qty = pd.to_numeric(
+            df["quantity"],
+            errors="coerce"
+        )
+
+        df["quantity_valid"] = qty > 0
+
+        invalid_qty = (
+            ~df["quantity_valid"]
+        ).sum()
+
+        validation_results.append(
+            ["Quantity Validation", int(invalid_qty)]
         )
 
     # ==========================
@@ -333,10 +207,10 @@ if uploaded_file is not None:
     st.dataframe(missing_df)
 
     # ==========================
-    # DUPLICATE RECORDS
+    # DUPLICATES
     # ==========================
 
-    duplicate_count = df.duplicated().sum()
+    duplicate_count = int(df.duplicated().sum())
 
     validation_results.append(
         ["Duplicate Records", duplicate_count]
@@ -350,22 +224,20 @@ if uploaded_file is not None:
 
     report_df = pd.DataFrame(
         validation_results,
-        columns=[
-            "Validation Type",
-            "Invalid Records"
-        ]
+        columns=["Validation Type", "Invalid Records"]
     )
 
     st.dataframe(report_df)
 
     # ==========================
-    # CLEAN DATASET
+    # CLEAN DATA
     # ==========================
 
     clean_df = df.copy()
 
     valid_columns = [
-        col for col in clean_df.columns
+        col
+        for col in clean_df.columns
         if col.endswith("_valid")
     ]
 
@@ -378,10 +250,7 @@ if uploaded_file is not None:
 
     st.header("Clean Dataset")
 
-    st.write(
-        "Valid Records:",
-        len(clean_df)
-    )
+    st.write("Valid Records:", len(clean_df))
 
     st.download_button(
         label="Download Clean CSV",
@@ -403,23 +272,17 @@ if uploaded_file is not None:
     )
 
     total_chunks = (
-        len(clean_df)
-        + chunk_size
-        - 1
+        len(clean_df) + chunk_size - 1
     ) // chunk_size
 
-    st.write(
-        "Total Chunks:",
-        total_chunks
-    )
+    st.write("Total Chunks:", total_chunks)
 
     if st.button("Generate Chunks"):
 
         for i in range(total_chunks):
 
             chunk = clean_df.iloc[
-                i * chunk_size:
-                (i + 1) * chunk_size
+                i * chunk_size:(i + 1) * chunk_size
             ]
 
             st.download_button(
